@@ -36,20 +36,29 @@ function filterMenu() {
   const words = normalizeSearch(menuSearch.value).split(/\s+/).filter(Boolean);
   let count = 0;
   const visibleGroups = new Set();
+  const visibleCategories = new Set();
   for (const card of menuCards) {
-    const text = normalizeSearch(card.querySelector('.menu-item-copy').textContent);
+    const copy = card.querySelector('.menu-item-copy');
+    const description = copy.querySelector('p')?.dataset.description || '';
+    const text = normalizeSearch(copy.textContent + ' ' + description);
     card.hidden = !(activeCategory === 'all' || card.dataset.category === activeCategory)
       || !words.every(word => text.includes(word));
     if (!card.hidden) {
       count++;
       visibleGroups.add(card.dataset.menuGroup);
+      visibleCategories.add(card.dataset.category);
     }
   }
   for (const heading of menuGroupHeadings) {
-    heading.hidden = !visibleGroups.has(heading.dataset.menuGroup);
+    const category = heading.dataset.menuCategoryHeading;
+    heading.hidden = category
+      ? !visibleCategories.has(category) || (activeCategory !== 'all' && (category === 'sushi-rolls' || category === 'drinks'))
+      : !visibleGroups.has(heading.dataset.menuGroup);
   }
   document.querySelector('#menu-results').textContent = `Найдено позиций: ${count}`;
-  document.querySelector('#menu-empty').hidden = count > 0;
+  const empty = document.querySelector('#menu-empty');
+  empty.hidden = count > 0;
+  empty.textContent = words.length ? 'Ничего не найдено. Попробуйте другое название или выберите «Все».' : 'Позиции этого раздела уточняются.';
 }
 menuTabs.forEach(button => {
   button.addEventListener('click', () => {
@@ -92,9 +101,12 @@ document.querySelectorAll('.menu-item-open, .size-choice').forEach(button => {
     const title = card.querySelector('h4').textContent;
     const photo = dishDialog.querySelector('.dish-dialog-photo');
     dishDialog.querySelector('#dish-dialog-title').textContent = title;
-    dishDialog.querySelector('#dish-dialog-description').textContent = card.querySelector('p').textContent;
+    const description = card.querySelector('p');
+    dishDialog.querySelector('#dish-dialog-description').textContent = description.dataset.description || description.textContent;
     photo.style.backgroundPosition = card.querySelector('.menu-photo').style.backgroundPosition;
     photo.style.backgroundImage = card.querySelector('.menu-photo').style.backgroundImage;
+    photo.style.backgroundSize = card.querySelector('.menu-photo').style.backgroundSize;
+    photo.classList.toggle('menu-photo-placeholder', photo.style.backgroundImage === 'none');
     photo.setAttribute('aria-label', title);
     dishDialog.dataset.dishId = card.dataset.dishId;
     dishSize.closest('label').hidden = !card.hasAttribute('data-large-price');
@@ -119,7 +131,8 @@ for (const card of menuCards) {
     title: largePrice ? `${title} (средняя)` : title,
     price: Number(price),
     photoPosition: photo.style.backgroundPosition,
-    photoImage: photo.style.backgroundImage
+    photoImage: photo.style.backgroundImage,
+    photoSize: photo.style.backgroundSize
   };
   dishes.set(dishId, dish);
   if (largePrice) {
@@ -156,6 +169,8 @@ function renderCart() {
     row.querySelector('.cart-item-title').textContent = dish.title;
     row.querySelector('.cart-item-photo').style.backgroundPosition = dish.photoPosition;
     row.querySelector('.cart-item-photo').style.backgroundImage = dish.photoImage;
+    row.querySelector('.cart-item-photo').style.backgroundSize = dish.photoSize;
+    row.querySelector('.cart-item-photo').classList.toggle('menu-photo-placeholder', dish.photoImage === 'none');
     row.querySelector('.cart-item-price').textContent = `${rubles.format(dish.price)} за шт. · ${rubles.format(dish.price * quantity)}`;
     row.querySelector('.cart-quantity').textContent = quantity;
     const labels = { minus: 'Уменьшить количество', plus: 'Увеличить количество', remove: 'Удалить' };
