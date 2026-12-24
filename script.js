@@ -84,12 +84,15 @@ filterMenu();
 const dishDialog = document.querySelector('#dish-dialog');
 const dishSize = document.querySelector('#dish-size');
 const dishAddButton = document.querySelector('#dish-add-to-cart');
-const directAddButtons = document.querySelectorAll('.cart-add:not(.size-choice)');
+const directAddButtons = document.querySelectorAll('button.cart-add:not(.size-choice)');
 
 function updateDishSelection() {
   const id = dishDialog.dataset.dishId + dishSize.value;
-  dishDialog.querySelector('.dish-dialog-price').textContent = rubles.format(dishes.get(id).price);
-  updateAddButton(dishAddButton, id);
+  const dish = dishes.get(id);
+  dishAddButton.hidden = !dish;
+  document.querySelector('#dish-call').hidden = Boolean(dish);
+  dishDialog.querySelector('.dish-dialog-price').textContent = dish ? rubles.format(dish.price) : 'Цена по телефону';
+  if (dish) updateAddButton(dishAddButton, id);
   document.querySelector('#dish-cart-status').textContent = '';
 }
 
@@ -189,7 +192,7 @@ function renderCart() {
   document.querySelector('#cart-button-total').textContent = rubles.format(total);
   cartToggle.setAttribute('aria-label', `Открыть корзину: ${count} шт., ${rubles.format(total)}`);
   directAddButtons.forEach(button => updateAddButton(button, button.closest('.menu-item').dataset.dishId));
-  if (dishDialog.dataset.dishId) updateAddButton(dishAddButton, dishDialog.dataset.dishId + dishSize.value);
+  if (!dishAddButton.hidden && dishDialog.dataset.dishId) updateAddButton(dishAddButton, dishDialog.dataset.dishId + dishSize.value);
   if (focusedAction) {
     const replacement = Array.from(cartList.querySelectorAll('button')).find(button => button.dataset.dishId === focusedId && button.dataset.cartAction === focusedAction);
     (replacement || cartList.querySelector('button') || cartClose).focus();
