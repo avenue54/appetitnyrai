@@ -52,7 +52,7 @@ function filterMenu() {
   for (const heading of menuGroupHeadings) {
     const category = heading.dataset.menuCategoryHeading;
     heading.hidden = category
-      ? !visibleCategories.has(category) || (activeCategory !== 'all' && (category === 'sushi-rolls' || category === 'drinks'))
+      ? !visibleCategories.has(category) || (activeCategory !== 'all' && category === 'drinks')
       : !visibleGroups.has(heading.dataset.menuGroup);
   }
   document.querySelector('#menu-results').textContent = `Найдено позиций: ${count}`;
@@ -86,6 +86,18 @@ const dishSize = document.querySelector('#dish-size');
 const dishAddButton = document.querySelector('#dish-add-to-cart');
 const directAddButtons = document.querySelectorAll('button.cart-add:not(.size-choice)');
 
+function getDishPhoto(card) {
+  const photo = card.querySelector('.menu-photo');
+  if (photo instanceof HTMLImageElement) {
+    return { image: 'url("' + photo.src + '")', size: 'cover', position: 'center' };
+  }
+  return {
+    image: photo.style.backgroundImage,
+    size: photo.style.backgroundSize,
+    position: photo.style.backgroundPosition
+  };
+}
+
 function updateDishSelection() {
   const id = dishDialog.dataset.dishId + dishSize.value;
   const dish = dishes.get(id);
@@ -106,9 +118,10 @@ document.querySelectorAll('.menu-item-open, .size-choice').forEach(button => {
     dishDialog.querySelector('#dish-dialog-title').textContent = title;
     const description = card.querySelector('p');
     dishDialog.querySelector('#dish-dialog-description').textContent = description.dataset.description || description.textContent;
-    photo.style.backgroundPosition = card.querySelector('.menu-photo').style.backgroundPosition;
-    photo.style.backgroundImage = card.querySelector('.menu-photo').style.backgroundImage;
-    photo.style.backgroundSize = card.querySelector('.menu-photo').style.backgroundSize;
+    const source = getDishPhoto(card);
+    photo.style.backgroundPosition = source.position;
+    photo.style.backgroundImage = source.image;
+    photo.style.backgroundSize = source.size;
     photo.classList.toggle('menu-photo-placeholder', photo.style.backgroundImage === 'none');
     photo.setAttribute('aria-label', title);
     dishDialog.dataset.dishId = card.dataset.dishId;
@@ -129,13 +142,13 @@ for (const card of menuCards) {
   const { dishId, price, largePrice } = card.dataset;
   if (price === undefined) continue;
   const title = card.querySelector('h4').textContent;
-  const photo = card.querySelector('.menu-photo');
+  const photo = getDishPhoto(card);
   const dish = {
     title: largePrice ? `${title} (средняя)` : title,
     price: Number(price),
-    photoPosition: photo.style.backgroundPosition,
-    photoImage: photo.style.backgroundImage,
-    photoSize: photo.style.backgroundSize
+    photoPosition: photo.position,
+    photoImage: photo.image,
+    photoSize: photo.size
   };
   dishes.set(dishId, dish);
   if (largePrice) {
